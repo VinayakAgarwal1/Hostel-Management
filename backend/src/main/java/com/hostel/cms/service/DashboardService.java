@@ -18,7 +18,7 @@ public class DashboardService {
         int total = complaintDAO.countTotal();
         int pending = complaintDAO.countByStatus("Pending");
         int inProgress = complaintDAO.countByStatus("In Progress");
-        int resolved = complaintDAO.countByStatus("Resolved");
+        int resolved = complaintDAO.countByStatus("Completed") + complaintDAO.countByStatus("Resolved");
 
         stats.setTotalComplaints(total);
         stats.setPendingComplaints(pending);

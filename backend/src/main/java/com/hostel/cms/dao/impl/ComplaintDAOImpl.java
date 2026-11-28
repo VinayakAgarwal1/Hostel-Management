@@ -158,6 +158,7 @@ public class ComplaintDAOImpl implements ComplaintDAO {
         if (key != null) {
             int newId = key.intValue();
             complaint.setComplaintId(newId);
+            complaint.setStatus("Pending");
             recordStatusHistory(newId, "Pending");
         }
         return complaint;
@@ -175,6 +176,12 @@ public class ComplaintDAOImpl implements ComplaintDAO {
     }
 
     @Override
+    public boolean updatePriority(int complaintId, String priority) {
+        String sql = "UPDATE complaint SET priority = ? WHERE complaint_id = ?";
+        return jdbcTemplate.update(sql, priority, complaintId) > 0;
+    }
+
+    @Override
     public boolean assignStaff(int complaintId, int staffId) {
         // Upsert assignment record
         String deleteSql = "DELETE FROM complaint_assignment WHERE complaint_id = ?";
@@ -183,8 +190,8 @@ public class ComplaintDAOImpl implements ComplaintDAO {
         String insertSql = "INSERT INTO complaint_assignment (complaint_id, staff_id, assigned_date) VALUES (?, ?, CURRENT_TIMESTAMP)";
         int rows = jdbcTemplate.update(insertSql, complaintId, staffId);
 
-        // Also update complaint status to 'In Progress' if it was 'Pending'
-        String updateStatusSql = "UPDATE complaint SET status = 'In Progress' WHERE complaint_id = ? AND status = 'Pending'";
+        // Move complaint status to 'In Progress' when assigned (from Pending or Service Done)
+        String updateStatusSql = "UPDATE complaint SET status = 'In Progress', date_resolved = NULL WHERE complaint_id = ? AND status IN ('Pending', 'Service Done')";
         int statusUpdated = jdbcTemplate.update(updateStatusSql, complaintId);
         if (statusUpdated > 0) {
             recordStatusHistory(complaintId, "In Progress");
@@ -243,9 +250,16 @@ public class ComplaintDAOImpl implements ComplaintDAO {
         Map<String, Integer> result = new LinkedHashMap<>();
         result.put("Pending", 0);
         result.put("In Progress", 0);
-        result.put("Resolved", 0);
+        result.put("Service Done", 0);
+        result.put("Completed", 0);
         jdbcTemplate.query(sql, rs -> {
-            result.put(rs.getString("status"), rs.getInt("cnt"));
+            String status = rs.getString("status");
+            int cnt = rs.getInt("cnt");
+            if ("Resolved".equalsIgnoreCase(status)) {
+                result.put("Completed", result.getOrDefault("Completed", 0) + cnt);
+            } else {
+                result.put(status, result.getOrDefault(status, 0) + cnt);
+            }
         });
         return result;
     }

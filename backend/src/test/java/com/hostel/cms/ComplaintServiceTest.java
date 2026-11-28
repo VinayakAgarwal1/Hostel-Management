@@ -38,8 +38,15 @@ class ComplaintServiceTest {
 
         Complaint created = complaintService.createComplaint(req);
         assertNotNull(created);
-        assertEquals("Pending", created.getStatus());
+        assertEquals("In Progress", created.getStatus());
+        assertEquals(16, created.getAssignedStaffId()); // Bharat Lal (staff 16) has 0 active plumbing complaints vs Nirmal Das (staff 17) with 1
+        assertEquals("High", created.getPriority()); // Category 2 (Water Leakage & Supply) defaults to High
         assertEquals("Ananya Iyer", created.getUserName());
+
+        // Warden can still reassign to another worker in that wing
+        assertTrue(complaintService.assignStaff(created.getComplaintId(), 17, "WARDEN"));
+        Complaint reassigned = complaintService.getComplaintById(created.getComplaintId()).orElseThrow();
+        assertEquals(17, reassigned.getAssignedStaffId());
     }
 
     @Test
@@ -70,5 +77,31 @@ class ComplaintServiceTest {
         var history = complaintService.getStatusHistory(3);
         assertFalse(history.isEmpty());
         assertTrue(history.stream().anyMatch(h -> "Resolved".equals(h.getStatus())));
+    }
+
+    @Test
+    @DisplayName("Service Test 6: Only Warden can assign staff and change priority")
+    void testRolePermissionsForAssignAndPriority() {
+        assertThrows(SecurityException.class, () -> complaintService.assignStaff(5, 10, "STAFF"));
+        assertThrows(SecurityException.class, () -> complaintService.updatePriority(5, "High", "STUDENT"));
+        assertTrue(complaintService.updatePriority(5, "High", "WARDEN"));
+        assertEquals("High", complaintService.getComplaintById(5).orElseThrow().getPriority());
+    }
+
+    @Test
+    @DisplayName("Service Test 7: Staff marks Service Done, Student or Warden marks Completed")
+    void testServiceDoneToCompletedWorkflow() {
+        assertTrue(complaintService.assignStaff(15, 10, "WARDEN"));
+        assertEquals("In Progress", complaintService.getComplaintById(15).orElseThrow().getStatus());
+
+        assertThrows(SecurityException.class, () -> complaintService.updateStatus(15, "Completed", "STAFF", null));
+        assertTrue(complaintService.updateStatus(15, "Service Done", "STAFF", null));
+        assertEquals("Service Done", complaintService.getComplaintById(15).orElseThrow().getStatus());
+
+        assertThrows(SecurityException.class, () -> complaintService.updateStatus(15, "Completed", "STUDENT", 1));
+        assertTrue(complaintService.updateStatus(15, "Completed", "STUDENT", 15));
+        Complaint done = complaintService.getComplaintById(15).orElseThrow();
+        assertEquals("Completed", done.getStatus());
+        assertNotNull(done.getDateResolved());
     }
 }

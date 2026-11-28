@@ -32,8 +32,7 @@ flowchart TD
 * **Option A (Recommended): Hostel Complaint & Maintenance Management System**
   * *Rationale:* 100% compatible with your existing 10 Oracle tables (`users`, `department`, `staff`, `complaint`, `complaint_assignment`, `complaint_feedback`, `complaint_escalation`, etc.). Departments naturally map to Hostel maintenance wings: **Electrical, Plumbing, Wi-Fi / Network, Carpentry, Mess / Food, Housekeeping**.
   * *Schema tweak:* Add a `room_number` / `hostel_block` column to the `users` table.
-* **Option B: Full Hostel Management (Rooms, Fee, Mess, Complaints)**
-  * *Warning:* Requires creating 4–6 additional tables from scratch (Hostel Fees, Room Allocation, Mess Rebate). Only choose if your professor explicitly demanded room allocation features.
+
 
 ---
 

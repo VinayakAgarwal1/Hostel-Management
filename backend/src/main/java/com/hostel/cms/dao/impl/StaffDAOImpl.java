@@ -11,6 +11,7 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public class StaffDAOImpl implements StaffDAO {
@@ -48,6 +49,22 @@ public class StaffDAOImpl implements StaffDAO {
     }
 
     @Override
+    public Optional<Staff> findLeastLoadedByDepartment(int departmentId) {
+        String sql = "SELECT s.staff_id, s.name, s.department_id, d.department_name, s.phone, " +
+                     "       COALESCE(SUM(CASE WHEN c.status IN ('Pending', 'In Progress', 'Service Done') THEN 1 ELSE 0 END), 0) AS active_count " +
+                     "FROM staff s " +
+                     "JOIN department d ON s.department_id = d.department_id " +
+                     "LEFT JOIN complaint_assignment ca ON s.staff_id = ca.staff_id " +
+                     "LEFT JOIN complaint c ON ca.complaint_id = c.complaint_id " +
+                     "WHERE s.department_id = ? " +
+                     "GROUP BY s.staff_id, s.name, s.department_id, d.department_name, s.phone " +
+                     "ORDER BY active_count ASC, s.staff_id ASC " +
+                     "LIMIT 1";
+        List<Staff> list = jdbcTemplate.query(sql, staffRowMapper, departmentId);
+        return list.stream().findFirst();
+    }
+
+    @Override
     public List<StaffPerformanceDTO> getStaffPerformance() {
         String sql = "SELECT " +
                      "    s.staff_id, " +
@@ -56,8 +73,8 @@ public class StaffDAOImpl implements StaffDAO {
                      "    d.department_name, " +
                      "    s.phone, " +
                      "    COUNT(ca.complaint_id) AS total_assigned, " +
-                     "    SUM(CASE WHEN c.status = 'Resolved' THEN 1 ELSE 0 END) AS resolved_count, " +
-                     "    SUM(CASE WHEN c.status IN ('Pending', 'In Progress') THEN 1 ELSE 0 END) AS pending_count, " +
+                     "    SUM(CASE WHEN c.status IN ('Resolved', 'Completed') THEN 1 ELSE 0 END) AS resolved_count, " +
+                     "    SUM(CASE WHEN c.status IN ('Pending', 'In Progress', 'Service Done') THEN 1 ELSE 0 END) AS pending_count, " +
                      "    COALESCE(AVG(fb.rating), 0.0) AS avg_rating " +
                      "FROM staff s " +
                      "JOIN department d ON s.department_id = d.department_id " +

@@ -172,7 +172,7 @@
             <header class="panel-head panel-head-inset">
               <div>
                 <h2>Recent complaints</h2>
-                <p class="panel-sub">Latest tickets registered by residents.</p>
+                <p class="panel-sub" id="recent-subtitle">Latest tickets registered by residents.</p>
               </div>
               <button class="link-action" data-view-target="complaints" type="button">
                 View register
@@ -207,7 +207,8 @@
                   <option value="All">All statuses</option>
                   <option value="Pending">Pending</option>
                   <option value="In Progress">In progress</option>
-                  <option value="Resolved">Resolved</option>
+                  <option value="Service Done">Service done</option>
+                  <option value="Completed">Completed</option>
                 </select>
               </label>
               <label class="field">
@@ -336,14 +337,13 @@
                   <span class="field-label">Maintenance wing</span>
                   <select id="department-field" required></select>
                 </label>
-                <label class="field">
-                  <span class="field-label">Priority</span>
-                  <select id="priority-field" required>
-                    <option>Low</option>
-                    <option selected>Medium</option>
-                    <option>High</option>
-                  </select>
-                </label>
+                <div class="field">
+                  <span class="field-label">Default priority</span>
+                  <div class="priority-readonly" id="priority-preview">
+                    <span class="pill priority-medium">Medium</span>
+                    <span class="field-hint">Set by issue category; warden can adjust later.</span>
+                  </div>
+                </div>
               </div>
 
               <label class="field">
@@ -370,19 +370,19 @@
                 <ol class="steps">
                   <li>
                     <span class="step-num">01</span>
-                    <div><strong>Ticket registered</strong><p>A unique complaint ID is generated and the status is set to <em>Pending</em>.</p></div>
+                    <div><strong>Ticket registered &amp; auto-assigned</strong><p>A complaint ID is generated with the category default priority and automatically assigned to the worker with the lowest active workload (<em>In Progress</em>).</p></div>
                   </li>
                   <li>
                     <span class="step-num">02</span>
-                    <div><strong>Wing assigned</strong><p>The warden routes the ticket to the responsible maintenance wing and technician.</p></div>
+                    <div><strong>Warden oversight</strong><p>The warden can adjust complaint priority or reassign the ticket to any other worker at any time.</p></div>
                   </li>
                   <li>
                     <span class="step-num">03</span>
-                    <div><strong>Work in progress</strong><p>Every status change is written to the audit history with a timestamp.</p></div>
+                    <div><strong>Service done</strong><p>Once work is finished, the assigned worker marks the ticket as <em>Service Done</em>.</p></div>
                   </li>
                   <li>
                     <span class="step-num">04</span>
-                    <div><strong>Resolved &amp; rated</strong><p>Once closed, you can rate the resolution and leave feedback for the team.</p></div>
+                    <div><strong>Completed &amp; rated</strong><p>Either the resident or warden marks it <em>Completed</em>, after which the resident can rate the service.</p></div>
                   </li>
                 </ol>
               </section>
@@ -439,7 +439,7 @@
           <span class="role-avatar"><svg class="i" aria-hidden="true"><use href="#i-users"/></svg></span>
           <span class="role-copy">
             <strong>Resident student</strong>
-            <span>Aarav Sharma · A-101, Block A — raise and track complaints</span>
+            <span>Aarav Sharma · A-101, Block A — raise complaints and mark service completed</span>
           </span>
           <span class="role-badge">Student</span>
         </button>
@@ -447,15 +447,15 @@
           <span class="role-avatar"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span>
           <span class="role-copy">
             <strong>Hostel warden</strong>
-            <span>Administrative authority — assign technicians, resolve tickets</span>
+            <span>Administrative authority — set priority, assign technicians, mark completed</span>
           </span>
           <span class="role-badge">Warden</span>
         </button>
-        <button class="role-row" type="button" onclick="loginAsRole('staff')">
+        <button class="role-row" type="button" onclick="loginAsRole('head_worker')">
           <span class="role-avatar"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg></span>
           <span class="role-copy">
-            <strong>Maintenance technician</strong>
-            <span>Kunal Bedi · IT &amp; Wi-Fi — update and close assigned tickets</span>
+            <strong>Head worker</strong>
+            <span>Kunal Bedi · Head of Workers — mark assigned tickets as service done</span>
           </span>
           <span class="role-badge">Staff</span>
         </button>

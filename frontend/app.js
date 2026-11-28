@@ -61,14 +61,16 @@ const fallbackDepartments = [
 ];
 
 const fallbackCategories = [
-  { categoryId: 1, categoryName: "Noise & Disturbance" },
-  { categoryId: 2, categoryName: "Water Leakage & Supply" },
-  { categoryId: 3, categoryName: "Power Outage & Geyser" },
-  { categoryId: 4, categoryName: "Wi-Fi & LAN Network" },
-  { categoryId: 5, categoryName: "Cleanliness & Garbage" },
-  { categoryId: 6, categoryName: "Pest Control & Insects" },
-  { categoryId: 7, categoryName: "Furniture Damage & Carpentry" },
-  { categoryId: 8, categoryName: "Mess Food Quality" }
+  { categoryId: 1, categoryName: "Noise & Disturbance", defaultPriority: "Medium" },
+  { categoryId: 2, categoryName: "Water Leakage & Supply", defaultPriority: "High" },
+  { categoryId: 3, categoryName: "Power Outage & Geyser", defaultPriority: "High" },
+  { categoryId: 4, categoryName: "Wi-Fi & LAN Network", defaultPriority: "Medium" },
+  { categoryId: 5, categoryName: "Cleanliness & Garbage", defaultPriority: "Low" },
+  { categoryId: 6, categoryName: "Pest Control & Insects", defaultPriority: "High" },
+  { categoryId: 7, categoryName: "Furniture Damage & Carpentry", defaultPriority: "Low" },
+  { categoryId: 8, categoryName: "Mess Food Quality", defaultPriority: "Medium" },
+  { categoryId: 9, categoryName: "Security & Discipline", defaultPriority: "High" },
+  { categoryId: 10, categoryName: "Other Issues", defaultPriority: "Low" }
 ];
 
 const fallbackStaff = [
@@ -103,7 +105,7 @@ function sampleComplaint(id, userId, categoryId, departmentId, priority, status,
     status,
     description,
     dateRegistered: registered,
-    dateResolved: status === "Resolved" ? new Date(Date.now() - (daysAgo - 2) * 86400000).toISOString() : null,
+    dateResolved: (status === "Completed" || status === "Resolved") ? new Date(Date.now() - (daysAgo - 2) * 86400000).toISOString() : null,
     assignedStaffId: staff ? staff.staffId : null,
     assignedStaffName: staff ? staff.name : null,
     feedbackRating: rating || null,
@@ -112,15 +114,15 @@ function sampleComplaint(id, userId, categoryId, departmentId, priority, status,
 }
 
 const fallbackComplaints = [
-  sampleComplaint(18, 1, 4, 2, "High", "In Progress", 1, "Wi-Fi drops every few minutes on the first floor of Block A since Monday.", fallbackStaff[1]),
-  sampleComplaint(17, 4, 2, 8, "Medium", "Pending", 2, "Continuous drip from the washroom tap in B-105; the floor stays wet.", null),
-  sampleComplaint(16, 3, 7, 1, "Low", "Resolved", 4, "Study table drawer is jammed and the lock no longer latches.", fallbackStaff[0], 4),
-  sampleComplaint(15, 5, 3, 7, "High", "Resolved", 6, "Geyser in B-210 trips the MCB whenever switched on.", fallbackStaff[7], 5),
-  sampleComplaint(14, 2, 5, 3, "Medium", "Resolved", 8, "Garbage not collected from the A-block corridor for two days.", fallbackStaff[3], 4),
-  sampleComplaint(13, 1, 6, 1, "Medium", "Resolved", 11, "Cockroaches reported in the A-101 pantry area.", fallbackStaff[0], 3),
-  sampleComplaint(12, 6, 8, 5, "Low", "Resolved", 13, "Mess dinner quality has dropped; dal was undercooked twice this week.", fallbackStaff[5], 4),
-  sampleComplaint(11, 5, 9, 4, "High", "Resolved", 16, "Unauthorised entry attempt through the B-block rear gate at night.", fallbackStaff[4], 5),
-  sampleComplaint(10, 3, 1, 4, "Medium", "Resolved", 19, "Loud music from the adjacent room after quiet hours.", fallbackStaff[4], 4)
+  sampleComplaint(18, 1, 4, 2, "Medium", "In Progress", 1, "Wi-Fi drops every few minutes on the first floor of Block A since Monday.", fallbackStaff[1]),
+  sampleComplaint(17, 4, 2, 8, "High", "Pending", 2, "Continuous drip from the washroom tap in B-105; the floor stays wet.", null),
+  sampleComplaint(16, 3, 7, 1, "Low", "Completed", 4, "Study table drawer is jammed and the lock no longer latches.", fallbackStaff[0], 4),
+  sampleComplaint(15, 5, 3, 7, "High", "Completed", 6, "Geyser in B-210 trips the MCB whenever switched on.", fallbackStaff[7], 5),
+  sampleComplaint(14, 2, 5, 3, "Low", "Completed", 8, "Garbage not collected from the A-block corridor for two days.", fallbackStaff[3], 4),
+  sampleComplaint(13, 1, 6, 1, "High", "Service Done", 11, "Cockroaches reported in the A-101 pantry area.", fallbackStaff[0]),
+  sampleComplaint(12, 6, 8, 5, "Medium", "Completed", 13, "Mess dinner quality has dropped; dal was undercooked twice this week.", fallbackStaff[5], 4),
+  sampleComplaint(11, 5, 9, 4, "High", "Completed", 16, "Unauthorised entry attempt through the B-block rear gate at night.", fallbackStaff[4], 5),
+  sampleComplaint(10, 3, 1, 4, "Medium", "Completed", 19, "Loud music from the adjacent room after quiet hours.", fallbackStaff[4], 4)
 ];
 
 /* ---------------------------------------------------------------------
@@ -228,6 +230,85 @@ function priorityPill(priority) {
   return `<span class="pill priority-${String(priority || "medium").toLowerCase()}">${escapeHtml(priority)}</span>`;
 }
 
+function isClosedStatus(status) {
+  return status === "Completed" || status === "Resolved";
+}
+
+const CATEGORY_DEFAULT_DEPARTMENT = {
+  1: 6, // Noise & Disturbance -> Hostel Administration
+  2: 8, // Water Leakage & Supply -> Plumbing
+  3: 7, // Power Outage & Geyser -> Electrical
+  4: 2, // Wi-Fi & LAN Network -> IT & Wi-Fi
+  5: 3, // Cleanliness & Garbage -> Housekeeping
+  6: 3, // Pest Control & Insects -> Housekeeping
+  7: 1, // Furniture Damage & Carpentry -> Maintenance
+  8: 5, // Mess Food Quality -> Mess & Cafeteria
+  9: 4, // Security & Discipline -> Security
+  10: 6 // Other Issues -> Hostel Administration
+};
+
+const DEPARTMENT_DEFAULT_CATEGORY = {
+  1: 7, // Maintenance -> Furniture Damage & Carpentry
+  2: 4, // IT & Wi-Fi -> Wi-Fi & LAN Network
+  3: 5, // Housekeeping -> Cleanliness & Garbage
+  4: 9, // Security -> Security & Discipline
+  5: 8, // Mess & Cafeteria -> Mess Food Quality
+  6: 1, // Hostel Administration -> Noise & Disturbance
+  7: 3, // Electrical -> Power Outage & Geyser
+  8: 2  // Plumbing -> Water Leakage & Supply
+};
+
+function syncDepartmentToCategory() {
+  if (!categoryField || !departmentField) return;
+  const mappedDept = CATEGORY_DEFAULT_DEPARTMENT[parseInt(categoryField.value)];
+  if (mappedDept && departments.some(d => Number(d.departmentId) === Number(mappedDept))) {
+    departmentField.value = String(mappedDept);
+  }
+}
+
+function syncCategoryToDepartment() {
+  if (!categoryField || !departmentField) return;
+  const selectedDept = parseInt(departmentField.value);
+  const currentCatDept = CATEGORY_DEFAULT_DEPARTMENT[parseInt(categoryField.value)];
+  if (currentCatDept === selectedDept) return;
+  const mappedCat = DEPARTMENT_DEFAULT_CATEGORY[selectedDept];
+  if (mappedCat && categories.some(c => Number(c.categoryId) === Number(mappedCat))) {
+    categoryField.value = String(mappedCat);
+  }
+}
+
+function findLeastLoadedStaff(departmentId) {
+  const deptStaff = staffList.filter(s => Number(s.departmentId) === Number(departmentId));
+  if (!deptStaff.length) return null;
+  return deptStaff
+    .map(s => ({
+      staff: s,
+      activeCount: complaints.filter(c => Number(c.assignedStaffId) === Number(s.staffId) && !isClosedStatus(c.status)).length
+    }))
+    .sort((a, b) => (a.activeCount - b.activeCount) || (a.staff.staffId - b.staff.staffId))[0].staff;
+}
+
+function isHeadWorkerUser(user) {
+  if (!user || user.role !== "STAFF") return false;
+  return Boolean(user.isHeadWorker || user.staffId === 3 || user.name === "Kunal Bedi");
+}
+
+function getCategoryDefaultPriority(categoryId) {
+  const cat = categories.find(c => String(c.categoryId) === String(categoryId));
+  return (cat && cat.defaultPriority) ? cat.defaultPriority : "Medium";
+}
+
+function actorHeaders(extra = {}) {
+  const headers = {
+    "X-User-Role": currentUser.role || "STUDENT",
+    ...extra
+  };
+  if (currentUser.userId !== undefined && currentUser.userId !== null) {
+    headers["X-User-Id"] = String(currentUser.userId);
+  }
+  return headers;
+}
+
 function toast(message, tone = "info") {
   if (!toastStack) return;
   const el = document.createElement("div");
@@ -294,7 +375,13 @@ async function loadInitialData() {
 
   const savedUser = localStorage.getItem("hostel_cms_user");
   if (savedUser) {
-    try { currentUser = JSON.parse(savedUser); } catch (e) { /* ignore corrupt session */ }
+    try {
+      currentUser = JSON.parse(savedUser);
+      if (isHeadWorkerUser(currentUser)) {
+        currentUser.isHeadWorker = true;
+        currentUser.departmentName = "Head of Workers";
+      }
+    } catch (e) { /* ignore corrupt session */ }
   }
 
   updateUserUI();
@@ -321,7 +408,10 @@ function updateUserUI() {
 
   currentUserName.textContent = currentUser.name || "Signed in";
   userAvatar.textContent = (currentUser.name || "U").charAt(0).toUpperCase();
-  const roleLabel = { STUDENT: "Student", WARDEN: "Warden", STAFF: "Technician" }[currentUser.role] || "Student";
+  const isHead = isHeadWorkerUser(currentUser);
+  const roleLabel = currentUser.role === "STAFF"
+    ? (isHead ? "Head Worker" : "Technician")
+    : ({ STUDENT: "Student", WARDEN: "Warden" }[currentUser.role] || "Student");
   currentUserRole.textContent = roleLabel;
   if (sessionRole) sessionRole.textContent = roleLabel;
 
@@ -329,6 +419,8 @@ function updateUserUI() {
     currentUserExtra.textContent = currentUser.roomNumber || "Hostel";
   } else if (currentUser.role === "WARDEN") {
     currentUserExtra.textContent = "administrator";
+  } else if (isHead) {
+    currentUserExtra.textContent = "Head of Workers";
   } else {
     currentUserExtra.textContent = currentUser.departmentName || "maintenance";
   }
@@ -344,26 +436,51 @@ function updateUserUI() {
       .join(", ") || "Hostel resident";
   }
 
-  if (userField && currentUser.role === "STUDENT") {
-    userField.value = currentUser.userId;
+  if (userField) {
+    if (currentUser.role === "STUDENT") {
+      userField.value = currentUser.userId;
+      userField.disabled = true;
+    } else {
+      userField.disabled = false;
+    }
   }
+}
+
+function updatePriorityPreview() {
+  const preview = document.getElementById("priority-preview");
+  if (!preview || !categoryField) return;
+  const prio = getCategoryDefaultPriority(categoryField.value);
+  preview.innerHTML = `
+    ${priorityPill(prio)}
+    <span class="field-hint">Auto-assigned for this category; the warden can change it later.</span>
+  `;
 }
 
 function populateDropdowns() {
   departmentFilter.innerHTML = '<option value="All">All wings</option>' +
     departments.map(d => `<option value="${d.departmentId}">${escapeHtml(d.departmentName)}</option>`).join("");
 
-  userField.innerHTML = users.map(u =>
+  const residentUsers = users.filter(u => !u.role || u.role === "STUDENT");
+  const selectableUsers = residentUsers.length ? residentUsers : users;
+  userField.innerHTML = selectableUsers.map(u =>
     `<option value="${u.userId}" ${u.userId === currentUser.userId ? "selected" : ""}>${escapeHtml(u.name)} (${escapeHtml(u.roomNumber || "Hostel")})</option>`
   ).join("");
+  if (currentUser.role === "STUDENT") {
+    userField.value = currentUser.userId;
+    userField.disabled = true;
+  } else {
+    userField.disabled = false;
+  }
 
   categoryField.innerHTML = categories.map(c =>
     `<option value="${c.categoryId}">${escapeHtml(c.categoryName)}</option>`
   ).join("");
+  updatePriorityPreview();
 
   departmentField.innerHTML = departments.map(d =>
     `<option value="${d.departmentId}">${escapeHtml(d.departmentName)}</option>`
   ).join("");
+  syncDepartmentToCategory();
 
   if (newStaffDepartment) {
     newStaffDepartment.innerHTML = departments.map(d =>
@@ -386,7 +503,8 @@ function renderDashboard() {
   const total = complaints.length;
   const pending = complaints.filter(c => c.status === "Pending").length;
   const inProgress = complaints.filter(c => c.status === "In Progress").length;
-  const resolved = complaints.filter(c => c.status === "Resolved").length;
+  const serviceDone = complaints.filter(c => c.status === "Service Done").length;
+  const resolved = complaints.filter(c => isClosedStatus(c.status)).length;
   const high = complaints.filter(c => c.priority === "High").length;
   const medium = complaints.filter(c => c.priority === "Medium").length;
   const low = complaints.filter(c => c.priority === "Low").length;
@@ -407,23 +525,23 @@ function renderDashboard() {
         <span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg></span>
       </div>
       <span class="stat-value">${pending}</span>
-      <span class="stat-foot">Awaiting assignment</span>
+      <span class="stat-foot">Awaiting warden assignment</span>
     </article>
     <article class="stat" data-tone="blue">
       <div class="stat-head">
-        <span class="stat-label">In progress</span>
+        <span class="stat-label">Active work</span>
         <span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-wrench"/></svg></span>
       </div>
-      <span class="stat-value">${inProgress}</span>
-      <span class="stat-foot">Assigned to technicians</span>
+      <span class="stat-value">${inProgress + serviceDone}</span>
+      <span class="stat-foot">${inProgress} in progress <span class="dot"></span> ${serviceDone} service done</span>
     </article>
     <article class="stat" data-tone="green">
       <div class="stat-head">
-        <span class="stat-label">Resolution rate</span>
+        <span class="stat-label">Completion rate</span>
         <span class="stat-icon"><svg class="i" aria-hidden="true"><use href="#i-shield"/></svg></span>
       </div>
       <span class="stat-value">${rate}<small>%</small></span>
-      <span class="stat-foot">${resolved} of ${total} closed</span>
+      <span class="stat-foot">${resolved} of ${total} completed</span>
     </article>
   `;
 
@@ -432,7 +550,8 @@ function renderDashboard() {
   const rows = [
     { label: "Pending", count: pending, cls: "pending" },
     { label: "In progress", count: inProgress, cls: "in-progress" },
-    { label: "Resolved", count: resolved, cls: "resolved" }
+    { label: "Service done", count: serviceDone, cls: "service-done" },
+    { label: "Completed", count: resolved, cls: "completed" }
   ];
   document.getElementById("status-bars").innerHTML = rows.map(r => {
     const pct = total ? Math.round((r.count / total) * 100) : 0;
@@ -462,7 +581,7 @@ function renderDashboard() {
     </span>
   `).join("");
 
-  const openCount = pending + inProgress;
+  const openCount = pending + inProgress + serviceDone;
   const navBadge = document.getElementById("nav-open-count");
   if (navBadge) {
     navBadge.textContent = openCount;
@@ -474,7 +593,7 @@ function renderDashboard() {
     ? rated.reduce((acc, c) => acc + c.feedbackRating, 0) / rated.length
     : (dashboardStats && dashboardStats.averageRating) || 0;
 
-  const openTickets = complaints.filter(c => c.status !== "Resolved");
+  const openTickets = complaints.filter(c => !isClosedStatus(c.status));
   const oldestOpen = openTickets.reduce((oldest, c) => {
     const t = new Date(c.dateRegistered).getTime();
     return Number.isFinite(t) && (oldest === null || t < oldest) ? t : oldest;
@@ -510,10 +629,21 @@ function renderDashboard() {
     `;
   }
 
-  const recent = complaints.slice(0, 6);
+  const isStudent = currentUser.role === "STUDENT";
+  const recentSource = isStudent
+    ? complaints.filter(c => c.userId === currentUser.userId)
+    : complaints;
+  const recentSub = document.getElementById("recent-subtitle");
+  if (recentSub) {
+    recentSub.textContent = isStudent
+      ? "Your latest registered tickets."
+      : "Latest tickets registered by residents.";
+  }
+
+  const recent = recentSource.slice(0, 6);
   const recentBody = document.getElementById("recent-rows");
   if (!recent.length) {
-    recentBody.innerHTML = `<tr class="table-empty"><td colspan="6">No complaints recorded yet.</td></tr>`;
+    recentBody.innerHTML = `<tr class="table-empty"><td colspan="6">${isStudent ? "You have not registered any complaints yet." : "No complaints recorded yet."}</td></tr>`;
   } else {
     recentBody.innerHTML = recent.map(c => `
       <tr>
@@ -547,7 +677,8 @@ function renderComplaintsTable() {
       (c.description && c.description.toLowerCase().includes(query)) ||
       (c.departmentName && c.departmentName.toLowerCase().includes(query));
 
-    const matchesStatus = statusVal === "All" || c.status.toLowerCase() === statusVal.toLowerCase();
+    const matchesStatus = statusVal === "All" ||
+      (statusVal === "Completed" ? isClosedStatus(c.status) : c.status.toLowerCase() === statusVal.toLowerCase());
     const matchesPriority = priorityVal === "All" || c.priority.toLowerCase() === priorityVal.toLowerCase();
     const matchesDept = deptVal === "All" || String(c.departmentId) === String(deptVal);
 
@@ -565,7 +696,9 @@ function renderComplaintsTable() {
 
   tbody.innerHTML = filtered.map(c => {
     const isOwner = currentUser.role === "STUDENT" && c.userId === currentUser.userId;
-    const canRate = isOwner && c.status === "Resolved" && !c.feedbackRating;
+    const canComplete = isOwner && c.status === "Service Done";
+    const canRate = isOwner && isClosedStatus(c.status) && !c.feedbackRating;
+    const actionLabel = canComplete ? "Inspect · Complete" : (canRate ? "Inspect · Rate" : "Inspect");
 
     return `
       <tr>
@@ -580,7 +713,7 @@ function renderComplaintsTable() {
         <td>${statusPill(c.status)}</td>
         <td class="col-date">${formatDate(c.dateRegistered)}</td>
         <td class="col-action">
-          <button class="row-link" type="button" onclick="viewDetails(${c.complaintId})">${canRate ? "Inspect · Rate" : "Inspect"}</button>
+          <button class="row-link" type="button" onclick="viewDetails(${c.complaintId})">${actionLabel}</button>
         </td>
       </tr>
     `;
@@ -594,7 +727,7 @@ function renderDepartmentsView() {
   list.innerHTML = departments.map(d => {
     const deptComplaints = complaints.filter(c => c.departmentId === d.departmentId);
     const total = deptComplaints.length;
-    const resolved = deptComplaints.filter(c => c.status === "Resolved").length;
+    const resolved = deptComplaints.filter(c => isClosedStatus(c.status)).length;
     const open = total - resolved;
     const rate = total > 0 ? Math.round((resolved / total) * 100) : 0;
     const technicians = staffList.filter(s => s.departmentId === d.departmentId).length;
@@ -623,8 +756,8 @@ function renderStaffView() {
 
   const data = staffPerformance.length > 0 ? staffPerformance : staffList.map(s => {
     const assigned = complaints.filter(c => c.assignedStaffId === s.staffId);
-    const resolved = assigned.filter(c => c.status === "Resolved");
-    const pending = assigned.filter(c => c.status !== "Resolved");
+    const resolved = assigned.filter(c => isClosedStatus(c.status));
+    const pending = assigned.filter(c => !isClosedStatus(c.status));
     const rated = assigned.filter(c => c.feedbackRating);
     const avg = rated.length > 0 ? rated.reduce((acc, x) => acc + x.feedbackRating, 0) / rated.length : 0;
     return {
@@ -647,7 +780,7 @@ function renderStaffView() {
   staffRows.innerHTML = data.map(s => `
     <tr>
       <td class="col-id"><span class="cell-id">#${s.staffId}</span></td>
-      <td><span class="cell-primary">${escapeHtml(s.name)}</span></td>
+      <td><span class="cell-primary">${escapeHtml(s.name)}${(s.staffId === 3 || s.name === "Kunal Bedi") ? '<span class="mine-tag">Head Worker</span>' : ""}</span></td>
       <td>${escapeHtml(s.departmentName || "Maintenance")}</td>
       <td><span class="cell-mono">${escapeHtml(s.phone || "—")}</span></td>
       <td class="num">${s.totalAssigned}</td>
@@ -677,10 +810,13 @@ window.viewDetails = async function (id) {
     events.push({ status: "Pending", at: complaint.dateRegistered });
     if (complaint.status === "In Progress") {
       events.push({ status: "In Progress", at: complaint.dateRegistered });
-    }
-    if (complaint.status === "Resolved") {
+    } else if (complaint.status === "Service Done") {
       events.push({ status: "In Progress", at: complaint.dateRegistered });
-      events.push({ status: "Resolved", at: complaint.dateResolved || complaint.dateRegistered });
+      events.push({ status: "Service Done", at: complaint.dateRegistered });
+    } else if (isClosedStatus(complaint.status)) {
+      events.push({ status: "In Progress", at: complaint.dateRegistered });
+      events.push({ status: "Service Done", at: complaint.dateRegistered });
+      events.push({ status: complaint.status, at: complaint.dateResolved || complaint.dateRegistered });
     }
     const fallbackHistory = events
       .slice()
@@ -726,7 +862,63 @@ function renderModalContent(complaint, historyHtml) {
   const isOwner = currentUser.role === "STUDENT" && complaint.userId === currentUser.userId;
   const isWarden = currentUser.role === "WARDEN";
   const isStaff = currentUser.role === "STAFF";
-  const canAssign = isWarden || isStaff;
+  const closed = isClosedStatus(complaint.status);
+
+  let actionControlsHtml = "";
+  if (isWarden) {
+    actionControlsHtml = `
+      <div class="detail-action-row">
+        <select id="warden-priority-select" aria-label="Change priority">
+          <option value="Low" ${complaint.priority === "Low" ? "selected" : ""}>Priority: Low</option>
+          <option value="Medium" ${complaint.priority === "Medium" ? "selected" : ""}>Priority: Medium</option>
+          <option value="High" ${complaint.priority === "High" ? "selected" : ""}>Priority: High</option>
+        </select>
+        <button class="btn btn-secondary btn-sm" type="button" onclick="doUpdatePriority(${complaint.complaintId})">Update priority</button>
+      </div>
+      ${!closed ? `
+        <div class="detail-action-row">
+          <select id="assign-staff-select" aria-label="Assign technician">
+            <option value="">Assign a technician…</option>
+            ${staffOptions}
+          </select>
+          <button class="btn btn-secondary btn-sm" type="button" onclick="doAssignStaff(${complaint.complaintId})">Assign</button>
+          ${complaint.status === "Service Done"
+            ? `<button class="btn btn-primary btn-sm" type="button" onclick="doUpdateStatus(${complaint.complaintId}, 'Completed')">Mark as completed</button>`
+            : ""}
+        </div>
+      ` : `<span class="note">This ticket is marked as completed.</span>`}
+    `;
+  } else if (isStaff) {
+    if (complaint.status === "In Progress") {
+      actionControlsHtml = `
+        <button class="btn btn-primary btn-sm" type="button" onclick="doUpdateStatus(${complaint.complaintId}, 'Service Done')">Service done</button>
+        <span class="note">Mark service done once the repair is complete; the resident or warden will confirm completion.</span>
+      `;
+    } else if (complaint.status === "Pending") {
+      actionControlsHtml = `<span class="note">Awaiting technician assignment by the warden.</span>`;
+    } else if (complaint.status === "Service Done") {
+      actionControlsHtml = `<span class="note">Service marked as done. Awaiting completion confirmation by the resident or warden.</span>`;
+    } else {
+      actionControlsHtml = `<span class="note">This ticket has been completed.</span>`;
+    }
+  } else if (isOwner) {
+    if (complaint.status === "Service Done") {
+      actionControlsHtml = `
+        <button class="btn btn-primary btn-sm" type="button" onclick="doUpdateStatus(${complaint.complaintId}, 'Completed')">Mark as completed</button>
+        <span class="note">The technician has marked service done. Confirm completion once verified.</span>
+      `;
+    } else if (closed && !complaint.feedbackRating) {
+      actionControlsHtml = `
+        <button class="btn btn-primary btn-sm" type="button" onclick="openFeedbackModal(${complaint.complaintId})">Rate this resolution</button>
+      `;
+    } else if (closed) {
+      actionControlsHtml = `<span class="note">Completed and rated. Thank you for your feedback.</span>`;
+    } else {
+      actionControlsHtml = `<span class="note">This ticket is with the hostel maintenance team. You will be notified when service is done.</span>`;
+    }
+  } else {
+    actionControlsHtml = `<span class="note">Signed in as ${escapeHtml(currentUser.name)} — no actions available for this ticket.</span>`;
+  }
 
   detailBody.innerHTML = `
     <div class="detail-grid">
@@ -746,7 +938,7 @@ function renderModalContent(complaint, historyHtml) {
         <span class="detail-label">Status</span>
         ${statusPill(complaint.status)}
         <span class="meta">Registered ${formatDate(complaint.dateRegistered)}</span>
-        ${complaint.dateResolved ? `<span class="meta">Resolved ${formatDate(complaint.dateResolved)}</span>` : ""}
+        ${complaint.dateResolved ? `<span class="meta">Completed ${formatDate(complaint.dateResolved)}</span>` : ""}
       </div>
       <div class="detail-item">
         <span class="detail-label">Assigned technician</span>
@@ -776,33 +968,55 @@ function renderModalContent(complaint, historyHtml) {
 
     <div class="detail-actions">
       <span class="detail-actions-label">Actions · ${escapeHtml(currentUser.role)}</span>
-
-      ${canAssign ? `
-        <select id="assign-staff-select" aria-label="Assign technician">
-          <option value="">Assign a technician…</option>
-          ${staffOptions}
-        </select>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="doAssignStaff(${complaint.complaintId})">Assign</button>
-        <button class="btn btn-secondary btn-sm" type="button" onclick="doUpdateStatus(${complaint.complaintId}, 'In Progress')">Mark in progress</button>
-        <button class="btn btn-primary btn-sm" type="button" onclick="doUpdateStatus(${complaint.complaintId}, 'Resolved')">Resolve ticket</button>
-      ` : ""}
-
-      ${isOwner && complaint.status === "Resolved" && !complaint.feedbackRating ? `
-        <button class="btn btn-primary btn-sm" type="button" onclick="openFeedbackModal(${complaint.complaintId})">Rate this resolution</button>
-      ` : ""}
-
-      ${isOwner && complaint.status !== "Resolved" ? `
-        <span class="note">This ticket is with the hostel maintenance team. You will be notified when the status changes.</span>
-      ` : ""}
-
-      ${!canAssign && !isOwner ? `
-        <span class="note">Signed in as ${escapeHtml(currentUser.name)} — no actions available for this ticket.</span>
-      ` : ""}
+      ${actionControlsHtml}
     </div>
   `;
 }
 
+window.doUpdatePriority = async function (complaintId) {
+  if (currentUser.role !== "WARDEN") {
+    toast("Only the warden can change complaint priority.", "error");
+    return;
+  }
+  const select = document.getElementById("warden-priority-select");
+  const priority = select ? select.value : null;
+  if (!priority) return;
+
+  if (isBackendLive) {
+    try {
+      const res = await fetch(`${API_BASE}/complaints/${complaintId}/priority`, {
+        method: "PATCH",
+        headers: actorHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ priority })
+      });
+      if (res.ok) {
+        await refreshData();
+        viewDetails(complaintId);
+        toast(`Priority updated to ${priority}.`, "success");
+      } else {
+        const err = await res.json().catch(() => ({}));
+        toast(err.error || "Could not update priority.", "error");
+      }
+    } catch (e) {
+      toast("Priority update failed: " + e.message, "error");
+    }
+    return;
+  }
+
+  const c = complaints.find(x => x.complaintId === complaintId);
+  if (c) {
+    c.priority = priority;
+    renderAll();
+    viewDetails(complaintId);
+    toast(`Priority updated to ${priority} (preview mode).`, "success");
+  }
+};
+
 window.doAssignStaff = async function (complaintId) {
+  if (currentUser.role !== "WARDEN") {
+    toast("Only the warden can assign technicians.", "error");
+    return;
+  }
   const select = document.getElementById("assign-staff-select");
   const staffId = select ? select.value : null;
   if (!staffId) {
@@ -814,7 +1028,7 @@ window.doAssignStaff = async function (complaintId) {
     try {
       const res = await fetch(`${API_BASE}/complaints/${complaintId}/assign`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: actorHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ staffId: parseInt(staffId) })
       });
       if (res.ok) {
@@ -839,6 +1053,7 @@ window.doAssignStaff = async function (complaintId) {
     const s = staffList.find(x => x.staffId === parseInt(staffId));
     if (s) c.assignedStaffName = s.name;
     c.status = "In Progress";
+    c.dateResolved = null;
     renderAll();
     viewDetails(complaintId);
     toast("Technician assigned (preview mode).", "success");
@@ -850,7 +1065,7 @@ window.doUpdateStatus = async function (complaintId, newStatus) {
     try {
       const res = await fetch(`${API_BASE}/complaints/${complaintId}/status`, {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: actorHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ status: newStatus })
       });
       if (res.ok) {
@@ -872,7 +1087,7 @@ window.doUpdateStatus = async function (complaintId, newStatus) {
   const c = complaints.find(x => x.complaintId === complaintId);
   if (c) {
     c.status = newStatus;
-    if (newStatus === "Resolved") c.dateResolved = new Date().toISOString();
+    if (isClosedStatus(newStatus)) c.dateResolved = new Date().toISOString();
     renderAll();
     viewDetails(complaintId);
     toast(`Ticket marked as ${newStatus.toLowerCase()} (preview mode).`, "success");
@@ -1015,13 +1230,14 @@ window.loginAsRole = function (roleType) {
       hostelBlock: "Admin Block",
       role: "WARDEN"
     };
-  } else if (roleType === "staff") {
+  } else if (roleType === "head_worker" || roleType === "staff") {
     currentUser = {
       userId: 1003,
       staffId: 3,
       name: "Kunal Bedi",
       email: "kunal.bedi@staff.hostel.edu",
-      departmentName: "IT & Wi-Fi",
+      departmentName: "Head of Workers",
+      isHeadWorker: true,
       role: "STAFF"
     };
   }
@@ -1031,7 +1247,8 @@ window.loginAsRole = function (roleType) {
   populateDropdowns();
   renderAll();
   loginDialog.close();
-  toast(`Now viewing as ${currentUser.name} · ${currentUser.role.toLowerCase()}.`, "info");
+  const displayRole = isHeadWorkerUser(currentUser) ? "head worker (staff)" : currentUser.role.toLowerCase();
+  toast(`Now viewing as ${currentUser.name} · ${displayRole}.`, "info");
 };
 
 window.submitCustomLogin = async function () {
@@ -1047,6 +1264,10 @@ window.submitCustomLogin = async function () {
       });
       if (res.ok) {
         currentUser = await res.json();
+        if (isHeadWorkerUser(currentUser)) {
+          currentUser.isHeadWorker = true;
+          currentUser.departmentName = "Head of Workers";
+        }
         localStorage.setItem("hostel_cms_user", JSON.stringify(currentUser));
         updateUserUI();
         populateDropdowns();
@@ -1103,12 +1324,12 @@ complaintForm.addEventListener("submit", async (e) => {
   const userId = parseInt(userField.value);
   const categoryId = parseInt(categoryField.value);
   const departmentId = parseInt(departmentField.value);
-  const priority = document.getElementById("priority-field").value;
+  const priority = getCategoryDefaultPriority(categoryId);
   const description = document.getElementById("description-field").value.trim();
 
   if (!description) return;
 
-  const payload = { userId, categoryId, departmentId, priority, description };
+  const payload = { userId, categoryId, departmentId, description };
 
   if (isBackendLive) {
     try {
@@ -1120,11 +1341,18 @@ complaintForm.addEventListener("submit", async (e) => {
       if (res.ok) {
         const created = await res.json();
         complaintForm.reset();
+        updateUserUI();
+        syncDepartmentToCategory();
+        updatePriorityPreview();
         await refreshData();
         await loadStaffPerformance();
         renderStaffView();
         switchView("complaints");
-        toast(`Complaint #${created.complaintId} registered. The warden will assign it shortly.`, "success");
+        toast(
+          `Complaint #${created.complaintId} registered (${created.priority} priority)` +
+          (created.assignedStaffName ? ` and assigned to ${created.assignedStaffName}.` : "."),
+          "success"
+        );
       } else {
         const err = await res.json().catch(() => ({}));
         toast("Submission failed: " + (err.error || "unknown error"), "error");
@@ -1139,6 +1367,7 @@ complaintForm.addEventListener("submit", async (e) => {
   const u = users.find(x => x.userId === userId) || {};
   const d = departments.find(x => x.departmentId === departmentId) || {};
   const cat = categories.find(x => x.categoryId === categoryId) || {};
+  const assignedStaff = findLeastLoadedStaff(departmentId);
 
   complaints.unshift({
     complaintId: newId,
@@ -1152,14 +1381,44 @@ complaintForm.addEventListener("submit", async (e) => {
     departmentName: d.departmentName,
     priority,
     description,
-    status: "Pending",
+    status: assignedStaff ? "In Progress" : "Pending",
+    assignedStaffId: assignedStaff ? assignedStaff.staffId : null,
+    assignedStaffName: assignedStaff ? assignedStaff.name : null,
     dateRegistered: new Date().toISOString()
   });
 
   complaintForm.reset();
+  updateUserUI();
+  syncDepartmentToCategory();
+  updatePriorityPreview();
   renderAll();
   switchView("complaints");
-  toast(`Complaint #${newId} recorded (preview mode — start the backend to persist).`, "info");
+  toast(
+    `Complaint #${newId} recorded` +
+    (assignedStaff ? ` and auto-assigned to ${assignedStaff.name}` : "") +
+    ` (preview mode).`,
+    "info"
+  );
+});
+
+if (categoryField) {
+  categoryField.addEventListener("change", () => {
+    syncDepartmentToCategory();
+    updatePriorityPreview();
+  });
+}
+if (departmentField) {
+  departmentField.addEventListener("change", () => {
+    syncCategoryToDepartment();
+    updatePriorityPreview();
+  });
+}
+complaintForm.addEventListener("reset", () => {
+  window.setTimeout(() => {
+    updateUserUI();
+    syncDepartmentToCategory();
+    updatePriorityPreview();
+  }, 0);
 });
 
 /* ---------------------------------------------------------------------

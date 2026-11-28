@@ -27,7 +27,8 @@ CREATE TABLE IF NOT EXISTS staff (
 
 CREATE TABLE IF NOT EXISTS complaint_category (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
-    category_name VARCHAR(80) NOT NULL UNIQUE
+    category_name VARCHAR(80) NOT NULL UNIQUE,
+    default_priority VARCHAR(10) DEFAULT 'Medium' NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS complaint (

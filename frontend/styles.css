@@ -593,7 +593,7 @@ code {
 .status-bars { display: grid; gap: 15px; }
 .bar-row {
   display: grid;
-  grid-template-columns: 86px minmax(0, 1fr) 46px;
+  grid-template-columns: 96px minmax(0, 1fr) 46px;
   align-items: center;
   gap: 14px;
 }
@@ -607,6 +607,8 @@ code {
 .bar-fill { height: 100%; border-radius: inherit; background: var(--ink-3); transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
 .bar-fill.pending { background: var(--prio-medium); }
 .bar-fill.in-progress { background: #57799c; }
+.bar-fill.service-done { background: #6b5fa7; }
+.bar-fill.completed,
 .bar-fill.resolved { background: #5a8a70; }
 .bar-value { font-size: 12.5px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; color: var(--ink-2); }
 .bar-value small { font-weight: 400; color: var(--ink-4); font-size: 11px; margin-left: 3px; }
@@ -768,7 +770,22 @@ td.col-action, th.col-action { width: 96px; text-align: right; }
 .pill::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.75; }
 .pill.status-pending { background: var(--amber-bg); border-color: var(--amber-line); color: var(--amber); }
 .pill.status-in-progress { background: var(--blue-bg); border-color: var(--blue-line); color: var(--blue); }
+.pill.status-service-done { background: #f2f0fb; border-color: #d6cff2; color: #544691; }
+.pill.status-completed,
 .pill.status-resolved { background: var(--green-bg); border-color: var(--green-line); color: var(--green); }
+.priority-readonly {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 36px;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--surface-sunken);
+}
+.priority-readonly .field-hint { margin-top: 0; }
+.detail-action-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
 .pill.priority-high { background: var(--prio-high-tint); border-color: var(--prio-high-line); color: var(--prio-high-ink); }
 .pill.priority-medium { background: var(--prio-medium-tint); border-color: var(--prio-medium-line); color: var(--prio-medium-ink); }
 .pill.priority-low { background: var(--prio-low-tint); border-color: var(--prio-low-line); color: var(--prio-low-ink); }

@@ -13,6 +13,7 @@ public interface ComplaintDAO {
     Optional<Complaint> findById(int complaintId);
     Complaint create(Complaint complaint);
     boolean updateStatus(int complaintId, String newStatus, Timestamp dateResolved);
+    boolean updatePriority(int complaintId, String priority);
     boolean assignStaff(int complaintId, int staffId);
     void recordStatusHistory(int complaintId, String status);
     List<ComplaintStatusHistory> getStatusHistory(int complaintId);

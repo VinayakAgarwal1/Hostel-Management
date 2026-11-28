@@ -60,7 +60,8 @@ CREATE TABLE staff (
 -- --------------------------------------------------------------------
 CREATE TABLE complaint_category (
     category_id INT AUTO_INCREMENT PRIMARY KEY,
-    category_name VARCHAR(80) NOT NULL UNIQUE
+    category_name VARCHAR(80) NOT NULL UNIQUE,
+    default_priority ENUM('Low', 'Medium', 'High') DEFAULT 'Medium' NOT NULL
 );
 
 -- --------------------------------------------------------------------
@@ -72,7 +73,7 @@ CREATE TABLE complaint (
     category_id INT NOT NULL,
     department_id INT NOT NULL,
     description TEXT NOT NULL,
-    status ENUM('Pending', 'In Progress', 'Resolved') DEFAULT 'Pending' NOT NULL,
+    status ENUM('Pending', 'In Progress', 'Service Done', 'Completed', 'Resolved') DEFAULT 'Pending' NOT NULL,
     priority ENUM('Low', 'Medium', 'High') DEFAULT 'Medium' NOT NULL,
     date_registered TIMESTAMP DEFAULT CURRENT_TIMESTAMP NOT NULL,
     date_resolved TIMESTAMP NULL DEFAULT NULL,
@@ -185,18 +186,18 @@ INSERT INTO staff (staff_id, name, department_id, phone) VALUES
 (19, 'Pallavi Desai', 6, '9876543219'),
 (20, 'Ajay Soni', 7, '9876543220');
 
--- 3. Insert Categories
-INSERT INTO complaint_category (category_id, category_name) VALUES
-(1, 'Noise & Disturbance'),
-(2, 'Water Leakage & Supply'),
-(3, 'Power Outage & Geyser'),
-(4, 'Wi-Fi & LAN Network'),
-(5, 'Cleanliness & Garbage'),
-(6, 'Pest Control & Insects'),
-(7, 'Furniture Damage & Carpentry'),
-(8, 'Mess Food Quality'),
-(9, 'Security & Discipline'),
-(10, 'Other Issues');
+-- 3. Insert Categories with default priority
+INSERT INTO complaint_category (category_id, category_name, default_priority) VALUES
+(1, 'Noise & Disturbance', 'Medium'),
+(2, 'Water Leakage & Supply', 'High'),
+(3, 'Power Outage & Geyser', 'High'),
+(4, 'Wi-Fi & LAN Network', 'Medium'),
+(5, 'Cleanliness & Garbage', 'Low'),
+(6, 'Pest Control & Insects', 'High'),
+(7, 'Furniture Damage & Carpentry', 'Low'),
+(8, 'Mess Food Quality', 'Medium'),
+(9, 'Security & Discipline', 'High'),
+(10, 'Other Issues', 'Low');
 
 -- 4. Insert Users (Hostel Residents & Warden)
 INSERT INTO users (user_id, name, email, room_number, hostel_block, role) VALUES
@@ -219,20 +220,20 @@ INSERT INTO users (user_id, name, email, room_number, hostel_block, role) VALUES
 
 -- 5. Insert Complaints
 INSERT INTO complaint (complaint_id, user_id, category_id, department_id, description, status, priority, date_registered, date_resolved) VALUES
-(1, 1, 4, 2, 'Wi-Fi disconnecting repeatedly in hostel block A.', 'Resolved', 'High', '2024-01-05 10:00:00', '2024-01-08 14:30:00'),
-(2, 2, 2, 8, 'Water leakage near washroom pipeline on second floor.', 'Resolved', 'Medium', '2024-01-18 09:15:00', '2024-01-24 16:00:00'),
+(1, 1, 4, 2, 'Wi-Fi disconnecting repeatedly in hostel block A.', 'Completed', 'High', '2024-01-05 10:00:00', '2024-01-08 14:30:00'),
+(2, 2, 2, 8, 'Water leakage near washroom pipeline on second floor.', 'Completed', 'High', '2024-01-18 09:15:00', '2024-01-24 16:00:00'),
 (3, 3, 3, 7, 'Power outage in study hall during evening hours.', 'In Progress', 'High', '2024-02-02 18:30:00', NULL),
-(4, 4, 5, 3, 'Corridor cleaning not completed for three days.', 'Resolved', 'Low', '2024-02-12 11:20:00', '2024-02-13 17:00:00'),
+(4, 4, 5, 3, 'Corridor cleaning not completed for three days.', 'Completed', 'Low', '2024-02-12 11:20:00', '2024-02-13 17:00:00'),
 (5, 5, 8, 5, 'Dinner quality was poor and food was served cold.', 'Pending', 'Medium', '2024-02-25 21:00:00', NULL),
-(6, 6, 9, 4, 'Unknown person entered hostel corridor without entry check.', 'In Progress', 'High', '2024-03-03 22:45:00', NULL),
-(7, 7, 7, 1, 'Study table leg broken in room B-214.', 'Resolved', 'Low', '2024-03-15 14:10:00', '2024-03-18 11:00:00'),
-(8, 8, 1, 6, 'Loud music from common room during examination week.', 'Resolved', 'Medium', '2024-03-28 23:00:00', '2024-04-03 10:00:00'),
+(6, 6, 9, 4, 'Unknown person entered hostel corridor without entry check.', 'Service Done', 'High', '2024-03-03 22:45:00', NULL),
+(7, 7, 7, 1, 'Study table leg broken in room B-214.', 'Completed', 'Low', '2024-03-15 14:10:00', '2024-03-18 11:00:00'),
+(8, 8, 1, 6, 'Loud music from common room during examination week.', 'Completed', 'Medium', '2024-03-28 23:00:00', '2024-04-03 10:00:00'),
 (9, 9, 6, 3, 'Cockroaches found in common pantry area.', 'Pending', 'High', '2024-04-07 16:40:00', NULL),
-(10, 10, 10, 6, 'Request for updated hostel mess notice board timetable.', 'Resolved', 'Low', '2024-04-20 12:00:00', '2024-04-22 15:30:00'),
-(11, 11, 4, 2, 'LAN port not functioning in room C-109.', 'Resolved', 'Medium', '2024-05-04 15:00:00', '2024-05-10 18:00:00'),
-(12, 12, 3, 7, 'Frequent voltage fluctuation causing geyser tripping.', 'Resolved', 'High', '2024-05-17 07:30:00', '2024-06-01 12:00:00'),
-(13, 13, 2, 8, 'Tap continuously running in ground floor washroom.', 'In Progress', 'Medium', '2024-06-02 08:20:00', NULL),
-(14, 14, 5, 3, 'Overflowing dustbins near hostel entrance gate.', 'Resolved', 'Low', '2024-06-16 10:15:00', '2024-06-17 11:45:00'),
+(10, 10, 10, 6, 'Request for updated hostel mess notice board timetable.', 'Completed', 'Low', '2024-04-20 12:00:00', '2024-04-22 15:30:00'),
+(11, 11, 4, 2, 'LAN port not functioning in room C-109.', 'Completed', 'Medium', '2024-05-04 15:00:00', '2024-05-10 18:00:00'),
+(12, 12, 3, 7, 'Frequent voltage fluctuation causing geyser tripping.', 'Completed', 'High', '2024-05-17 07:30:00', '2024-06-01 12:00:00'),
+(13, 13, 2, 8, 'Tap continuously running in ground floor washroom.', 'In Progress', 'High', '2024-06-02 08:20:00', NULL),
+(14, 14, 5, 3, 'Overflowing dustbins near hostel entrance gate.', 'Completed', 'Low', '2024-06-16 10:15:00', '2024-06-17 11:45:00'),
 (15, 15, 8, 5, 'Breakfast items not available by serving time.', 'Pending', 'Medium', '2024-06-30 08:45:00', NULL);
 
 -- 6. Insert Assignments
